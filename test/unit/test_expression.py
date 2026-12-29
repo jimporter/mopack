@@ -158,6 +158,11 @@ class TestEvaluate(TestCase):
         self.assertEvaluate('1 + 2 * 3 == 7', True)
         self.assertEvaluate('1 + 2 - 3', 0)
 
+    def test_nested_precedence(self):
+        self.assertEvaluate('!!(quux[1][0] * 3 - 1 >= 5) && true || bad', True)
+        self.assertEvaluate('false || 3 > 2 ? 12 - 4 - 1 : bad', 7)
+        self.assertEvaluate('(true ? quux : bad)[0][0] + 2', 3)
+
     def test_mixed(self):
         self.assertEqual(evaluate(
             self.symbols, "1 ${{ 'foo' }} 2 ${{ 'bar' }} 3"
