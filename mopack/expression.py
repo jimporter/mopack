@@ -177,23 +177,28 @@ identifier = pp.Word(pp.alphas + '_', pp.alphanums + '_').set_parse_action(
     lambda s, loc, t: [Symbol(s, loc, t[0])]
 )
 
-pre_expr = literal | identifier | (pp.Suppress('(') + expr + pp.Suppress(')'))
+pre_expr = identifier | (pp.Suppress('(') + expr + pp.Suppress(')'))
 
 index = (
-    pre_expr + (pp.Suppress('[') + expr + pp.Suppress(']'))[1, ...]
+    pre_expr + (pp.Suppress('[') + expr + pp.Suppress(']'))[...]
 ).set_parse_action(lambda t: [left_assoc(t, '[]')])
 
-expr_atom = literal | index | identifier
-expr <<= pp.infix_notation(expr_atom, [
-    (pp.one_of('! -'), 1, pp.opAssoc.RIGHT, lambda t: [UnaryOp(*t[0])]),
-    (pp.one_of('* / %'), 2, pp.opAssoc.LEFT, lambda t: [left_assoc(t[0])]),
-    (pp.one_of('+ -'), 2, pp.opAssoc.LEFT, lambda t: [left_assoc(t[0])]),
-    (pp.one_of('> >= < <='), 2, pp.opAssoc.LEFT, lambda t: [left_assoc(t[0])]),
-    (pp.one_of('== !='), 2, pp.opAssoc.LEFT, lambda t: [left_assoc(t[0])]),
-    ('&&', 2, pp.opAssoc.LEFT, lambda t: [left_assoc(t[0])]),
-    ('||', 2, pp.opAssoc.LEFT, lambda t: [left_assoc(t[0])]),
-    (('?', ':'), 3, pp.opAssoc.RIGHT, lambda t: [TernaryOp(*t[0])]),
-])
+unary = pp.Forward()
+unary <<= ((pp.one_of('! -') + unary).set_parse_action(
+    lambda t: [UnaryOp(*t)]
+) | literal | index)
+
+# Parse the first operand just once at each precedence level. infix_notation
+# also parses it in a lookahead to determine whether an operator follows.
+operand = unary
+for ops in ('* / %', '+ -', '> >= < <=', '== !=', '&&', '||'):
+    operand = (operand + (pp.one_of(ops) + operand)[...]).set_parse_action(
+        lambda t: [left_assoc(t)]
+    )
+
+expr <<= (operand + pp.Optional('?' + expr + ':' + expr)).set_parse_action(
+    lambda t: [TernaryOp(*t)] if len(t) > 1 else t
+)
 
 expr_holder = ('${{' + expr + '}}').set_parse_action(lambda t: t[1])
 identifier_holder = ('$' + identifier).set_parse_action(lambda t: t[1])
