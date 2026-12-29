@@ -50,6 +50,10 @@ From there, you can start using mopack to build your software!
 
 This project is licensed under the [BSD 3-clause license](LICENSE).
 
+## AI Contribution Guidelines
+
+Don't.
+
 [pypi-image]: https://img.shields.io/pypi/v/mopack.svg
 [pypi-link]: https://pypi.python.org/pypi/mopack
 [documentation-image]: https://img.shields.io/badge/docs-mopack-blue.svg
